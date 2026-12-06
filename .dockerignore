@@ -1,0 +1,16 @@
+node_modules
+build
+tmp
+.git
+.env
+.env.local
+.env.*.local
+Dockerfile
+docker-compose.yml
+.dockerignore
+npm-debug.log
+yarn-error.log
+fleet
+.idea
+.vscode
+.DS_Store
