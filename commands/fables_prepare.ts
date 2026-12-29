@@ -10,6 +10,7 @@ const BACK_MATTER = /^(ÉPITAPHE|TABLE DES FABLES|\*\*\* END OF THE PROJECT GUTE
 const SKIP_LINE = /^\s*\[Illustration/
 const FOOTNOTE_LINE = /^\s*(\[\d+\]|\(_.*_\))/
 const FOOTNOTE_REF = /\[\d+\]/g
+const TITLE_END = ''
 const FABLE_END = '§'
 
 const ROMAN_VALUES: Record<string, number> = {
@@ -175,6 +176,7 @@ export default class FablesPrepare extends BaseCommand {
       assembled.push(
         [
           ...fable.titleLines,
+          TITLE_END,
           compacted,
           FABLE_END,
           '',
