@@ -268,6 +268,8 @@ FABLE AVEC NOTES
 Du texte[1] ici[23] et là.
 
 [1] note un
+[23] note vingt-trois
+qui passe sur 2 lignes
 
 Corps après la note.
 `,
@@ -283,6 +285,8 @@ Corps après la note.
 
     assert.include(content, 'Du texte ici et là.')
     assert.notInclude(content, '[1]')
+    assert.notInclude(content, '[23]')
+    assert.notInclude(content, 'qui passe sur 2 lignes')
     assert.include(content, 'Corps après la note.')
   })
 
