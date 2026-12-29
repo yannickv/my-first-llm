@@ -27,3 +27,6 @@ yarn-error.log
 # Temporary data files
 data/fables
 fables.txt
+
+# Test coverage reports
+coverage

@@ -184,4 +184,230 @@ test.group('fables:prepare', (group) => {
 
     assert.deepEqual(readdirSync(join(tempDir, 'fables')), [])
   })
+
+  test('parses subtractive and multi-character roman numerals', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      `[Illustration: LIVRE 1.]
+
+IV.
+
+LA QUATRIÈME FABLE
+
+Corps de la fable quatre.
+
+XXI
+
+UNE FABLE NUMÉROTÉE VINGT ET UN
+
+Corps vingt et un.
+`,
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const outputDir = join(tempDir, 'fables')
+    const files = readdirSync(outputDir).sort()
+
+    assert.deepEqual(files, [
+      'livre-01-fable-04-la-quatrieme-fable.txt',
+      'livre-01-fable-21-une-fable-numerotee-vingt-et-un.txt',
+    ])
+  })
+
+  test('deduplicates identical filenames with a numeric suffix', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      `[Illustration: LIVRE 1.]
+
+I
+
+MEME TITRE
+
+Premier corps.
+
+I
+
+MEME TITRE
+
+Second corps.
+`,
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const outputDir = join(tempDir, 'fables')
+    const files = readdirSync(outputDir).sort()
+
+    assert.deepEqual(files, [
+      'livre-01-fable-01-meme-titre-2.txt',
+      'livre-01-fable-01-meme-titre.txt',
+    ])
+
+    assert.include(
+      readFileSync(join(outputDir, 'livre-01-fable-01-meme-titre.txt'), 'utf-8'),
+      'Premier corps.'
+    )
+    assert.include(
+      readFileSync(join(outputDir, 'livre-01-fable-01-meme-titre-2.txt'), 'utf-8'),
+      'Second corps.'
+    )
+  })
+
+  test('strips inline footnote references from the body', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      `[Illustration: LIVRE 1.]
+
+I
+
+FABLE AVEC NOTES
+
+Du texte[1] ici[23] et là.
+
+[1] note un
+
+Corps après la note.
+`,
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const content = readFileSync(
+      join(tempDir, 'fables', 'livre-01-fable-01-fable-avec-notes.txt'),
+      'utf-8'
+    )
+
+    assert.include(content, 'Du texte ici et là.')
+    assert.notInclude(content, '[1]')
+    assert.include(content, 'Corps après la note.')
+  })
+
+  test('stops a fable body at the end of the book marker', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      `[Illustration: LIVRE 1.]
+
+I
+
+DERNIERE FABLE DU LIVRE
+
+Corps de la fable.
+
+FIN DU LIVRE PREMIER.
+
+ ceci ne doit pas apparaître
+`,
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const content = readFileSync(
+      join(tempDir, 'fables', 'livre-01-fable-01-derniere-fable-du-livre.txt'),
+      'utf-8'
+    )
+
+    assert.include(content, 'Corps de la fable.')
+    assert.notInclude(content, 'ceci ne doit pas apparaître')
+  })
+
+  test('stops a fable body at the end of the gutenberg marker', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      `[Illustration: LIVRE 1.]
+
+I
+
+FABLE FINALE
+
+Corps de la fable.
+
+*** END OF THE PROJECT GUTENBERG ***
+
+Traduction : Ceci ne doit pas apparaître.
+`,
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const content = readFileSync(
+      join(tempDir, 'fables', 'livre-01-fable-01-fable-finale.txt'),
+      'utf-8'
+    )
+
+    assert.include(content, 'Corps de la fable.')
+    assert.notInclude(content, 'Traduction')
+  })
+
+  test('writes an empty fables.txt when the source contains no fables', async ({ assert }) => {
+    writeFileSync(join(tempDir, 'pg56327.txt'), 'just some plain text\nwith no fables\n', 'utf-8')
+
+    await runCommand()
+
+    assert.deepEqual(readdirSync(join(tempDir, 'fables')), [])
+    assert.equal(readFileSync(join(tempDir, 'fables.txt'), 'utf-8'), '')
+  })
+
+  test('handles CRLF line endings', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      '[Illustration: LIVRE 1.]\r\n\r\nI\r\n\r\nFABLE CRLF\r\n\r\nCorps de la fable.\r\n',
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const content = readFileSync(
+      join(tempDir, 'fables', 'livre-01-fable-01-fable-crlf.txt'),
+      'utf-8'
+    )
+
+    assert.equal(content, 'FABLE CRLF\n\nCorps de la fable.\n')
+  })
+
+  test('trims leading and trailing blank lines from the body', async ({ assert }) => {
+    writeFileSync(
+      join(tempDir, 'pg56327.txt'),
+      `[Illustration: LIVRE 1.]
+
+I
+
+FABLE AVEC BLANC INITIAL
+
+___
+
+Corps de la fable.
+
+
+`,
+      'utf-8'
+    )
+
+    await runCommand()
+
+    const content = readFileSync(
+      join(tempDir, 'fables', 'livre-01-fable-01-fable-avec-blanc-initial.txt'),
+      'utf-8'
+    )
+
+    assert.equal(content, 'FABLE AVEC BLANC INITIAL\n\nCorps de la fable.\n')
+  })
+
+  test('writes the assembled fables.txt with titles, bodies and separators', async ({ assert }) => {
+    await runCommand()
+
+    const fullText = readFileSync(join(tempDir, 'fables.txt'), 'utf-8')
+
+    assert.include(fullText, 'LA CIGALE ET LA FOURMI.\n\nLa cigale, ayant chanté')
+    assert.include(fullText, 'Je ne puis pas.\n§\n')
+    assert.include(fullText, 'LE CORBEAU ET LE RENARD\n\nLe corbeau et le renard')
+    assert.notInclude(fullText, 'ÉPILOGUE')
+    assert.notInclude(fullText, 'PREFACE')
+    assert.notInclude(fullText, 'TABLE DES FABLES')
+  })
 })

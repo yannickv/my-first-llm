@@ -133,7 +133,7 @@ export default class FablesPrepare extends BaseCommand {
       const fable = fables[f]
       const nextStart = fables[f + 1]?.start ?? Infinity
       const bookEnd = bookEnds.find((idx) => idx > fable.start) ?? Infinity
-      const bodyEnd = Math.min(nextStart, bookEnd)
+      const bodyEnd = Math.min(nextStart, bookEnd, lines.length)
 
       const body: string[] = []
       let inFootnote = false
@@ -173,15 +173,7 @@ export default class FablesPrepare extends BaseCommand {
       writeFileSync(join(outputDir, filename), content, 'utf-8')
       written++
 
-      assembled.push(
-        [
-          ...fable.titleLines,
-          TITLE_END,
-          compacted,
-          FABLE_END,
-          '',
-        ].join('\n')
-      )
+      assembled.push([...fable.titleLines, TITLE_END, compacted, FABLE_END, ''].join('\n'))
     }
 
     const fullText = assembled.join('\n')
