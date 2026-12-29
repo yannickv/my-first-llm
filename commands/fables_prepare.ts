@@ -133,10 +133,19 @@ export default class FablesPrepare extends BaseCommand {
       const bodyEnd = Math.min(nextStart, bookEnd)
 
       const body: string[] = []
+      let inFootnote = false
       for (let i = fable.bodyStart; i < bodyEnd; i++) {
         const line = lines[i]
         if (lines[i].trim() === 'ÉPILOGUE') break
-        if (SKIP_LINE.test(line) || FOOTNOTE_LINE.test(line)) continue
+        if (SKIP_LINE.test(line)) continue
+        if (FOOTNOTE_LINE.test(line)) {
+          inFootnote = true
+          continue
+        }
+        if (inFootnote) {
+          if (lines[i].trim() === '') inFootnote = false
+          continue
+        }
         const cleaned = line
           .replace(FOOTNOTE_REF, '')
           .replace(/^ {1,2}/, '')
