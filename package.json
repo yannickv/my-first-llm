@@ -11,7 +11,7 @@
     "build": "node ace build",
     "dev": "node ace serve --hmr",
     "test": "node ace test",
-    "test:coverage": "c8 --all --include 'app/**/*.ts' --include 'commands/**/*.ts' --include 'start/**/*.ts' --exclude 'tests/**' node ace test",
+    "test:coverage": "c8 --all --include 'app/**/*.ts' --include 'commands/**/*.ts' --include 'start/**/*.ts' --exclude 'tests/**' --check-coverage --lines 90 --functions 90 --branches 90 --statements 90 node ace test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit"
