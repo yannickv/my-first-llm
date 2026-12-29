@@ -6,10 +6,11 @@ import { join } from 'node:path'
 const ROMAN_NUMERAL = /^[IVXLCDM]+\.?$/
 const BOOK_START = /\[Illustration:?\s*LIVRE\s+(\d+)\.?/i
 const BOOK_END = /^FIN DU LIVRE/
-const CONTENT_END = /^(ÉPITAPHE|TABLE DES FABLES|\*\*\* END OF THE PROJECT GUTENBERG)/
+const BACK_MATTER = /^(ÉPITAPHE|TABLE DES FABLES|\*\*\* END OF THE PROJECT GUTENBERG)/
 const SKIP_LINE = /^\s*\[Illustration/
 const FOOTNOTE_LINE = /^\s*(\[\d+\]|\(_.*_\))/
 const FOOTNOTE_REF = /\[\d+\]/g
+const FABLE_END = '§'
 
 const ROMAN_VALUES: Record<string, number> = {
   I: 1,
@@ -90,7 +91,7 @@ export default class FablesPrepare extends BaseCommand {
         book = Number.parseInt(bookMatch[1], 10)
         continue
       }
-      if (BOOK_END.test(trimmed) || CONTENT_END.test(trimmed)) {
+      if (BOOK_END.test(trimmed) || BACK_MATTER.test(trimmed)) {
         inBook = false
         bookEnds.push(i)
         continue
@@ -124,6 +125,7 @@ export default class FablesPrepare extends BaseCommand {
     }
 
     const usedNames = new Set<string>()
+    const assembled: string[] = []
     let written = 0
 
     for (let f = 0; f < fables.length; f++) {
@@ -149,6 +151,7 @@ export default class FablesPrepare extends BaseCommand {
         const cleaned = line
           .replace(FOOTNOTE_REF, '')
           .replace(/^ {1,2}/, '')
+          .replace(/_/g, '')
           .trimEnd()
         body.push(cleaned)
       }
@@ -168,8 +171,34 @@ export default class FablesPrepare extends BaseCommand {
       const content = [...fable.titleLines, '', compacted, ''].join('\n')
       writeFileSync(join(outputDir, filename), content, 'utf-8')
       written++
+
+      assembled.push(
+        [
+          ...fable.titleLines,
+          compacted,
+          FABLE_END,
+          '',
+        ].join('\n')
+      )
     }
 
-    this.logger.success(`Extracted ${written} fables into ${outputDir}`)
+    const fullText = assembled.join('\n')
+
+    writeFileSync(this.app.makePath('data', 'fables.txt'), fullText, 'utf-8')
+    this.showStats(fullText)
+
+    this.logger.success(
+      `Extracted ${written} fables into ${outputDir} and ${this.app.makePath('data', 'fables.txt')}`
+    )
+  }
+
+  /**
+   * Get statistics from the full text: Count the total number of different characters and list all of them.
+   * @param fullText
+   */
+  showStats(fullText: string) {
+    const chars = new Set(fullText)
+    this.logger.info(`Total number of different characters: ${chars.size}`)
+    this.logger.info(`List of characters: ${Array.from(chars).join('')}`)
   }
 }
